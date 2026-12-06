@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅ログマップ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#263d36;font-family:system-ui,sans-serif}header{background:#28796b;color:white;padding:20px}header h1{margin:0;font-size:26px}header p{margin:6px 0 0;font-size:13px}main{max-width:1400px;margin:auto;padding:15px}h2{margin:0 0 12px;font-size:18px}h3{margin:0 0 10px;font-size:16px}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}.summary-card,.panel{background:white;border-radius:12px;padding:15px;min-width:0}.summary-card{text-align:center;padding:15px 4px}.summary-card strong{display:block;font-size:30px}.summary-card span{font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:15px}#map{height:65vh;min-height:350px;border-radius:12px;background:#e5ece9}#spotList{max-height:56vh;overflow:auto}.spot-item{display:block;width:100%;background:#f7f9f8;border:0;border-left:5px solid;border-radius:8px;padding:12px;margin:0 0 8px;text-align:left;overflow-wrap:anywhere}.spot-item strong,.spot-item small{display:block}.spot-item small{margin-top:4px}label{display:block;margin:10px 0 4px}input:not([type=checkbox]),select,textarea{width:100%;padding:9px;border:1px solid #bfcac5;border-radius:6px;font:inherit;color:inherit;background:white}input[type=checkbox]{width:auto}button{font:inherit;cursor:pointer}.primary-button{background:#28796b;color:white;border:0;border-radius:6px;padding:10px 14px;margin-top:12px;width:100%}.action-button{background:#f0f4f2;border:1px solid #c4d1cb;border-radius:6px;padding:9px 12px;margin:8px 6px 0 0;color:#263d36}.danger{color:#b32e2e}.muted{font-size:13px;color:#596b63}.section{margin-top:15px}.trip-card{background:#f7f9f8;border-left:5px solid #28796b;border-radius:9px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}.trip-card p{margin:6px 0;white-space:pre-wrap}.leaflet-popup-content form{width:min(240px,65vw);max-height:55vh;overflow:auto;padding:3px}.leaflet-popup-content form input,.leaflet-popup-content form select,.leaflet-popup-content form textarea{font-size:16px}.leaflet-popup-content h3{font-size:16px}.leaflet-popup-content .detail-text{white-space:pre-wrap;overflow-wrap:anywhere}.bar{background:#e5e5e5;height:12px;border-radius:10px;overflow:hidden}.bar>div{height:100%;width:0;background:#28796b}#prefList{white-space:pre-line;line-height:1.8}footer{text-align:center;padding:15px;color:#777;font-size:12px}[hidden]{display:none!important}#notice{color:#a12828;background:#fff2e9;border:1px solid #e2bbab;padding:10px;border-radius:8px;margin-bottom:12px;white-space:pre-wrap} @media(max-width:700px){.layout{grid-template-columns:1fr}#map{height:50vh;min-height:300px}#spotList{max-height:none}.summary-card strong{font-size:25px}}
+
+/* 旅行ごとのスケジュール */
+.schedule-panel{margin-top:15px;padding-top:12px;border-top:1px solid #d8e4df}.schedule-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.schedule-toolbar select{flex:1;min-width:120px;width:auto}.schedule-entry{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;background:#fff;border-radius:8px;padding:12px;margin:8px 0;border:1px solid #dce6e1}.schedule-time{font-weight:bold;color:#28796b;font-variant-numeric:tabular-nums}.schedule-entry strong{display:block}.schedule-entry p{font-size:13px;overflow-wrap:anywhere}.schedule-form{background:#eaf2ef;padding:12px;border-radius:8px;margin-top:10px}.schedule-form input,.schedule-form select,.schedule-form textarea{font-size:16px}.schedule-panel h4{margin:8px 0}.schedule-entry .action-button{padding:6px 10px;font-size:13px}.schedule-entry .muted{white-space:pre-wrap}@media(max-width:450px){.schedule-entry{grid-template-columns:55px minmax(0,1fr);gap:6px;padding:8px}.schedule-toolbar select{width:100%}}
+
+header{background:linear-gradient(120deg,#173e37,#28796b);padding:24px 20px}header h1{letter-spacing:.06em}.app-nav{position:sticky;top:0;z-index:1001;background:#fff;display:flex;gap:8px;justify-content:center;padding:9px;border-bottom:1px solid #d7e4df}.app-nav a{color:#28665b;text-decoration:none;padding:9px 12px;font-weight:650;font-size:14px;border-radius:7px}.app-nav a:hover{background:#edf5f1}#mapSection,#tripsSection,#dataSection{scroll-margin-top:75px}.trip-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:14px 0}.tab-button{padding:9px 12px;background:#fff;border:1px solid #c4d1cb;border-radius:7px;color:#263d36;flex:1}.tab-button.active{background:#28796b;color:white;border-color:#28796b}.money-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric,.extra-row,.photo-card{background:white;border:1px solid #dce6e1;border-radius:9px;padding:12px;margin:8px 0}.metric small,.metric strong{display:block}.metric strong{font-size:20px;margin-top:5px;overflow-wrap:anywhere}.packing-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #dce6e1;padding:5px 0}.packing-row label{margin:0;overflow-wrap:anywhere}.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}.photo-card img{width:100%;height:140px;object-fit:cover;border-radius:6px}.photo-card strong{display:block;overflow-wrap:anywhere}#printArea{display:none}@media(max-width:450px){main{padding:10px}.app-nav a{padding:8px 6px;font-size:13px}.tab-button{padding:8px 6px;font-size:13px}.metric strong{font-size:17px}}@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:black;background:white;font:12pt sans-serif;padding:0}#printArea p{white-space:pre-wrap;overflow-wrap:anywhere}#printArea h2{margin-top:20px;border-bottom:1px solid #aaa}#printArea h3{break-after:avoid}#printArea p{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>旅ログマップ</h1><p>旅を計画し、思い出を地図に残そう。</p></header><nav class="app-nav" aria-label="メインメニュー"><a href="#mapSection">思い出マップ</a><a href="#tripsSection">旅行計画</a><a href="#dataSection">データ管理</a></nav>
+<main>
+<div id="notice" role="alert" hidden></div>
+<div class="summary" id="mapSection">
+<div class="summary-card" style="color:#dc4545"><strong id="visitedCount">0</strong><span>訪問済み</span></div>
+<div class="summary-card" style="color:#367dda"><strong id="wishCount">0</strong><span>行きたい場所</span></div>
+<div class="summary-card" style="color:#29966c"><strong id="plannedCount">0</strong><span>旅行予定地</span></div>
+</div>
+<section class="panel" style="margin-bottom:15px">
+<h2>全国47都道府県制覇マップ</h2>
+<div style="font-size:26px;font-weight:bold;color:#28796b"><span id="prefCount">--</span> / 47 <span style="font-size:14px">都道府県</span></div>
+<p>全国制覇率：<strong id="prefRate">--</strong></p><div class="bar"><div id="prefProgress"></div></div>
+<p id="prefList" class="muted">都道府県データを読み込み中...</p><label><input type="checkbox" id="showPrefectures" checked> 訪問済み都道府県を地図に表示</label>
+</section>
+<div class="layout"><div id="map"></div><section class="panel"><h2>登録スポット</h2><input id="searchInput" type="search" placeholder="場所の名前・メモで検索" aria-label="スポット検索"><select id="statusFilter" aria-label="訪問状況で絞り込み" style="margin-top:8px"><option value="all">すべて表示</option><option value="visited">訪問済み</option><option value="wish">行きたい場所</option><option value="planned">旅行予定地</option></select><p id="resultCount" class="muted"></p><div id="spotList"></div></section></div>
+<p class="muted">地図上の好きな場所をクリックすると登録できます。</p>
+<section class="panel section" id="tripsSection"><h2>旅行計画</h2><div id="tripList"></div><button id="newTripButton" class="primary-button">＋ 新しい旅行計画を登録</button>
+<form id="tripForm" hidden><h3 id="tripFormTitle" style="margin-top:16px">旅行計画の登録</h3><label>旅行名<input name="tripName" required placeholder="例：阿蘇ドライブ旅行"></label><label>出発日<input name="startDate" type="date" required></label><label>帰宅日<input name="endDate" type="date" required></label><label>交通手段<select name="transport"><option>自動車</option><option>電車・新幹線</option><option>飛行機</option><option>バス</option><option>フェリー</option><option>その他</option></select></label><label>旅行メモ<textarea name="tripMemo" rows="3"></textarea></label><button type="submit" class="primary-button">保存する</button><button type="button" id="cancelTripButton" class="action-button">キャンセル</button></form></section>
+<section class="panel section" id="dataSection"><h2>データ管理</h2><p class="muted">スポット・旅行計画・費用・宿泊・持ち物・写真をまとめて保存します。スマホへ移す場合はJSONを安全に転送し、移行先で復元してください。復元は上書きです。自動同期ではありません。</p><button id="backupButton" class="primary-button">バックアップを保存</button><button id="restoreButton" class="action-button">バックアップから復元</button><input id="restoreFile" type="file" accept=".json,application/json" hidden></section>
+</main><footer>旅ログマップ Ver.1.0 統合版</footer><article id="printArea"></article>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const colors={visited:'#dc4545',wish:'#367dda',planned:'#29966c'};
+const statusNames={visited:'訪問済み',wish:'行きたい場所',planned:'旅行予定地'};
+const storageKey='travelMapSpots',tripStorageKey='travelMapTrips';
+let spots=[],trips=[],spotReady=true,tripReady=true;
+let map=null,markerLayer=null,prefectureData=null,prefectureLayer=null,editingTrip=null;
+const tripForm=$('tripForm');
+function notice(message){const el=$('notice');el.hidden=false;el.textContent+=(el.textContent?'\n':'')+message;}
+function validSpot(s){return !!s&&typeof s.name==='string'&&!!s.name.trim()&&Object.hasOwn(colors,s.status)&&typeof s.date==='string'&&typeof s.memo==='string'&&Number.isFinite(s.lat)&&Number.isFinite(s.lng)&&Math.abs(s.lat)<=90&&Math.abs(s.lng)<=180;}
+function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s;}
+function validLocation(loc){return !!loc&&typeof loc.name==='string'&&!!loc.name.trim()&&Number.isFinite(loc.lat)&&Number.isFinite(loc.lng)&&Math.abs(loc.lat)<=90&&Math.abs(loc.lng)<=180;}
+function validScheduleItem(a,t){return !!a&&typeof a.title==='string'&&!!a.title.trim()&&validDate(a.date)&&a.date>=t.startDate&&a.date<=t.endDate&&typeof a.time==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(a.time)&&typeof a.category==='string'&&typeof a.memo==='string'&&(a.location===undefined||a.location===null||validLocation(a.location));}
+function validTrip(t){return !!t&&validExtras(t)&&typeof t.name==='string'&&!!t.name.trim()&&validDate(t.startDate)&&validDate(t.endDate)&&t.endDate>=t.startDate&&typeof t.transport==='string'&&typeof t.memo==='string'&&(t.schedule===undefined||(Array.isArray(t.schedule)&&t.schedule.every(a=>validScheduleItem(a,t))));}
+function readData(key,validator){const raw=localStorage.getItem(key);if(raw===null)return [];const data=JSON.parse(raw);if(!Array.isArray(data)||!data.every(validator))throw new Error('データ形式エラー');return data;}
+try{spots=readData(storageKey,validSpot);}catch(e){spotReady=false;notice('スポットの保存データを読み込めません。元のデータは上書きしていません。');}
+try{trips=readData(tripStorageKey,validTrip);}catch(e){tripReady=false;notice('旅行計画の保存データを読み込めません。元のデータは上書きしていません。');}
+function saveSpots(next){if(!spotReady){alert('スポットの保存機能を利用できません。');return false;}try{localStorage.setItem(storageKey,JSON.stringify(next));spots=next;return true;}catch(e){alert('スポットを保存できませんでした。');return false;}}
+function saveTrips(next){if(!tripReady){alert('旅行計画の保存機能を利用できません。');return false;}try{localStorage.setItem(tripStorageKey,JSON.stringify(next));trips=next;return true;}catch(e){alert('旅行計画を保存できませんでした。');return false;}}
+function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+function button(text,fn,cls='action-button'){const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;}
+function createIcon(status){return L.divIcon({className:'spot-icon',html:`<svg width="28" height="36" viewBox="0 0 28 36"><path d="M14 35 C11 27 1 19 1 14 A13 13 0 0 1 27 14 C27 19 17 27 14 35Z" fill="${colors[status]}" stroke="white" stroke-width="1.5"/><circle cx="14" cy="14" r="4" fill="white"/></svg>`,iconSize:[28,36],iconAnchor:[14,35],popupAnchor:[0,-35]});}
+function createDetail(spot,marker){const detail=el('div');detail.append(el('div',spot.name+'\n'+statusNames[spot.status]+'\n日付：'+(spot.date||'未入力')+'\n'+spot.memo,'detail-text'));
+detail.append(button('編集する',()=>{if(marker)marker.setPopupContent(createForm({lat:spot.lat,lng:spot.lng},spot,marker));else{const f=createForm({lat:spot.lat,lng:spot.lng},spot,null);detail.replaceWith(f);}}),button('削除する',()=>{if(confirm('この場所を削除しますか？')&&saveSpots(spots.filter(s=>s!==spot))){if(map)map.closePopup();updateScreen();}},'action-button danger'));return detail;}
+function createForm(position,oldSpot=null,marker=null){const form=el('form');form.innerHTML=`<h3>${oldSpot?'スポット編集':'スポット登録'}</h3><label>場所の名前<input name="place" required></label><label>訪問状況<select name="status"><option value="visited">訪問済み</option><option value="wish">行きたい場所</option><option value="planned">旅行予定地</option></select></label><label>訪問日・予定日<input name="date" type="date"></label><label>思い出・メモ<textarea name="memo" rows="3"></textarea></label><button type="submit" class="primary-button">${oldSpot?'変更を保存する':'登録する'}</button>`;
+if(oldSpot){form.elements.place.value=oldSpot.name;form.elements.status.value=oldSpot.status;form.elements.date.value=oldSpot.date;form.elements.memo.value=oldSpot.memo;}
+form.append(button('キャンセル',()=>{if(marker)marker.setPopupContent(createDetail(oldSpot,marker));else if(oldSpot)form.replaceWith(createDetail(oldSpot,null));else if(map)map.closePopup();}));
+form.addEventListener('submit',event=>{event.preventDefault();const s={...(oldSpot||{}),name:form.elements.place.value.trim(),status:form.elements.status.value,date:form.elements.date.value,memo:form.elements.memo.value,lat:position.lat,lng:((position.lng+180)%360+360)%360-180};if(!s.name)return;const next=oldSpot?spots.map(item=>item===oldSpot?s:item):[...spots,s];if(saveSpots(next)){$('searchInput').value='';$('statusFilter').value='all';if(map)map.closePopup();updateScreen(s);}});return form;}
+function updateScreen(selected=null){if(markerLayer)markerLayer.clearLayers();for(const status of Object.keys(colors))$(status+'Count').textContent=spots.filter(s=>s.status===status).length;const keyword=$('searchInput').value.trim().toLowerCase(),filter=$('statusFilter').value;const shown=spots.filter(s=>(filter==='all'||s.status===filter)&&(s.name.toLowerCase().includes(keyword)||s.memo.toLowerCase().includes(keyword)));$('resultCount').textContent=shown.length+'件表示 / 全'+spots.length+'件';const list=$('spotList');list.replaceChildren();if(!shown.length)list.textContent=spots.length?'該当する場所がありません。':'まだ登録されていません。';
+for(const spot of shown){let marker=null;if(markerLayer){marker=L.marker([spot.lat,spot.lng],{icon:createIcon(spot.status)}).addTo(markerLayer);marker.bindPopup(createDetail(spot,marker));}const item=button('',()=>{if(map&&marker){map.setView([spot.lat,spot.lng],Math.max(map.getZoom(),13));marker.openPopup();$('map').scrollIntoView({behavior:'smooth',block:'nearest'});}else{if(item.nextElementSibling?.classList.contains('offline-detail')){item.nextElementSibling.remove();return;}const detail=createDetail(spot,null);detail.classList.add('offline-detail');item.after(detail);}},'spot-item');item.style.borderLeftColor=colors[spot.status];const status=el('small',statusNames[spot.status]);status.style.color=colors[spot.status];item.append(el('strong',spot.name),status,el('small',spot.date||'日付未入力'));list.append(item);if(marker&&spot===selected)marker.openPopup();}refreshPrefectures();}
+function pointInRing(x,y,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;}return inside;}
+function pointInPrefecture(s,g){const polygons=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return polygons.some(p=>p.length&&pointInRing(s.lng,s.lat,p[0])&&!p.slice(1).some(h=>pointInRing(s.lng,s.lat,h)));}
+function refreshPrefectures(){if(!prefectureData||!prefectureLayer)return;const visited=new Set();let unmatched=0;for(const s of spots.filter(s=>s.status==='visited')){const f=prefectureData.features.find(f=>pointInPrefecture(s,f.geometry));if(f)visited.add(f.properties.nam_ja);else unmatched++;}const rate=visited.size/47*100;$('prefCount').textContent=visited.size;$('prefRate').textContent=rate.toFixed(1)+'%';$('prefProgress').style.width=rate+'%';$('prefList').textContent=(visited.size?[...visited].sort().join('、'):'まだ訪問済みの都道府県がありません。')+(unmatched?'\n判定できないスポット：'+unmatched+'件':'');prefectureLayer.setStyle(f=>{const yes=visited.has(f.properties.nam_ja);return {color:yes?'#28796b':'#888',weight:1,opacity:yes?.8:.4,fillColor:'#29966c',fillOpacity:yes?.35:0};});}
+async function loadPrefectures(){try{if(!window.topojson)throw new Error('TopoJSON未読込');const response=await fetch('https://raw.githubusercontent.com/dataofjapan/land/master/japan.topojson');if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();const geo=topojson.feature(data,data.objects.japan);if(new Set(geo.features.map(f=>f.properties.nam_ja).filter(Boolean)).size!==47)throw new Error('都道府県数が不正');prefectureLayer=L.geoJSON(geo,{interactive:false,attribution:'都道府県境界：地球地図日本'});prefectureData=geo;if($('showPrefectures').checked)prefectureLayer.addTo(map);refreshPrefectures();}catch(e){$('prefList').textContent='都道府県データを読み込めませんでした。地図とスポット登録は引き続き利用できます。';console.error(e);}}
+function initMap(){if(!window.L){$('map').textContent='地図ライブラリを読み込めませんでした。インターネット接続を確認して再読み込みしてください。';$('prefList').textContent='地図を読み込めませんでした。';return;}map=L.map('map').setView([36.5,138],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);markerLayer=L.layerGroup().addTo(map);map.on('click',e=>L.popup().setLatLng(e.latlng).setContent(createForm(e.latlng)).openOn(map));$('showPrefectures').addEventListener('change',e=>{if(!prefectureLayer)return;if(e.target.checked)prefectureLayer.addTo(map);else map.removeLayer(prefectureLayer);});loadPrefectures();}
+function getTripDuration(t){const days=Math.round((new Date(t.endDate)-new Date(t.startDate))/86400000)+1;return days===1?'日帰り':(days-1)+'泊'+days+'日';}
+function openTripForm(t=null){editingTrip=t;tripForm.reset();$('tripFormTitle').textContent=t?'旅行計画の編集':'旅行計画の登録';if(t){tripForm.elements.tripName.value=t.name;tripForm.elements.startDate.value=t.startDate;tripForm.elements.endDate.value=t.endDate;tripForm.elements.transport.value=t.transport;tripForm.elements.tripMemo.value=t.memo;}tripForm.hidden=false;tripForm.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function closeTripForm(){tripForm.reset();tripForm.hidden=true;editingTrip=null;}
+// 旅行日ごとの予定を追加・編集する
+const scheduleCategories=['出発・到着','移動','観光','食事','宿泊','休憩','その他'];
+let openedTrip=null,selectedDay=null;
+function renderTrips(){
+    const list=$('tripList');list.replaceChildren();
+    if(!tripReady){list.textContent='旅行計画データを読み込めません。';return;}
+    if(!trips.length)list.textContent='まだ旅行計画がありません。';
+    for(const t of trips){
+        const card=el('div',undefined,'trip-card');
+        card.append(el('h3',t.name),el('p',t.startDate+' ～ '+t.endDate),el('p',getTripDuration(t)+' ／ '+t.transport),el('p',t.memo));
+        card.append(button((openedTrip===t?'閉じる':'旅行の詳細を開く')+'（'+(t.schedule||[]).length+'件）',()=>{if(openedTrip===t){openedTrip=null;selectedDay=null;}else{openedTrip=t;selectedDay=t.startDate;extraTab='schedule';}renderTrips();},'primary-button'));
+        card.append(button('旅行情報を編集',()=>openTripForm(t)),button('削除する',()=>{if(confirm('この旅行計画とスケジュールを削除しますか？')&&saveTrips(trips.filter(x=>x!==t))){if(editingTrip===t)closeTripForm();if(openedTrip===t){openedTrip=null;selectedDay=null;}renderTrips();}},'action-button danger'));
+        if(openedTrip===t)card.append(extrasPanel(t));
+        list.append(card);
+    }
+}
+// 予定の場所は登録時の座標・名称を保存する（元のピン削除後も使用可能）。
+function locationSnapshot(s){return {name:s.name,lat:s.lat,lng:s.lng};}
+function sameLocation(a,b){return !!a&&!!b&&a.name===b.name&&a.lat===b.lat&&a.lng===b.lng;}
+function showScheduleLocation(loc){
+    if(!map){alert('地図が読み込まれていません。再読み込みしてください。');return;}
+    $('map').scrollIntoView({behavior:'smooth',block:'center'});
+    map.invalidateSize();
+    map.setView([loc.lat,loc.lng],Math.max(map.getZoom(),13));
+    const detail=el('div');detail.append(el('strong',loc.name),el('p','旅行スケジュールの場所','muted'));
+    L.popup().setLatLng([loc.lat,loc.lng]).setContent(detail).openOn(map);
+}
+function createSchedule(t){
+    const panel=el('div',undefined,'schedule-panel');
+    panel.append(el('h4','タイムスケジュール'));
+    const toolbar=el('div',undefined,'schedule-toolbar');
+    const day=el('input');day.type='date';day.min=t.startDate;day.max=t.endDate;day.setAttribute('aria-label','旅行日');
+    if(!validDate(selectedDay)||selectedDay<t.startDate||selectedDay>t.endDate)selectedDay=t.startDate;
+    day.value=selectedDay;
+    const dayNumber=Math.round((new Date(selectedDay)-new Date(t.startDate))/86400000)+1;
+    toolbar.append(el('strong',dayNumber+'日目'),day);
+    day.addEventListener('change',()=>{if(validDate(day.value)&&day.value>=t.startDate&&day.value<=t.endDate){selectedDay=day.value;renderTrips();}else day.value=selectedDay;});
+    panel.append(toolbar);
+    const all=t.schedule||[];
+    const rows=all.filter(a=>a.date===selectedDay).sort((a,b)=>a.time.localeCompare(b.time));
+    const formArea=el('div');
+    const dateForForm=selectedDay;
+    function openEntry(old=null){
+        formArea.replaceChildren();const f=el('form',undefined,'schedule-form');
+        f.innerHTML=`<h4>${old?'予定の編集':'予定を追加'}</h4><label>日付<input name="date" type="date" required></label><label>時刻<input name="time" type="time" required></label><label>登録済みスポットを選ぶ（任意）<select name="spotChoice"></select></label><label>場所を検索<input name="spotSearch" type="search" placeholder="登録済みの場所の名前"></label><p class="muted" data-location-note></p><label>予定名<input name="title" placeholder="例：大観峰を観光" required></label><label>種類<select name="category"></select></label><label>メモ<textarea name="memo" rows="2" placeholder="移動手段や滞在時間など"></textarea></label><button type="submit" class="primary-button">予定を保存</button>`;
+        const fields=f.elements;
+        fields.date.min=t.startDate;fields.date.max=t.endDate;fields.date.value=old?old.date:dateForForm;fields.time.value=old?old.time:'09:00';fields.title.value=old?old.title:'';fields.memo.value=old?old.memo:'';
+        for(const c of scheduleCategories){const opt=el('option',c);opt.value=c;fields.category.append(opt);}
+        fields.category.value=old&&scheduleCategories.includes(old.category)?old.category:'観光';
+        const choices=spots.map(locationSnapshot);
+        if(old?.location&&!choices.some(s=>sameLocation(s,old.location)))choices.push(locationSnapshot(old.location));
+        let chosen=old?.location?choices.findIndex(s=>sameLocation(s,old.location)):-1;
+        const note=f.querySelector('[data-location-note]');
+        function renderChoices(){
+            const q=fields.spotSearch.value.trim().toLowerCase();
+            fields.spotChoice.replaceChildren();
+            const empty=el('option','指定しない（自由入力）');empty.value='';fields.spotChoice.append(empty);
+            choices.forEach((loc,i)=>{
+                if(i!==chosen&&!loc.name.toLowerCase().includes(q))return;
+                const original=spots.find(s=>sameLocation(s,loc));
+                const caption=original?' ／ '+statusNames[original.status]:' ／ 保存済みの場所';
+                const option=el('option',loc.name+caption+' ('+loc.lat.toFixed(3)+', '+loc.lng.toFixed(3)+')');option.value=String(i);fields.spotChoice.append(option);
+            });
+            fields.spotChoice.value=chosen<0?'':String(chosen);
+            note.textContent=chosen<0?(choices.length?'場所は任意です。自由入力もできます。':'地図でスポットを登録すると、ここから選べます。'):'選択中：'+choices[chosen].name+'（登録時の位置を予定に保存します）';
+        }
+        fields.spotSearch.addEventListener('input',renderChoices);
+        fields.spotChoice.addEventListener('change',()=>{
+            const before=chosen<0?null:choices[chosen];
+            chosen=fields.spotChoice.value===''?-1:Number(fields.spotChoice.value);
+            if(chosen>=0&&(!fields.title.value.trim()||fields.title.value===before?.name))fields.title.value=choices[chosen].name;
+            renderChoices();
+        });
+        renderChoices();
+        f.append(button('キャンセル',()=>formArea.replaceChildren()));
+        f.addEventListener('submit',e=>{e.preventDefault();const a={date:fields.date.value,time:fields.time.value,title:fields.title.value.trim(),category:fields.category.value,memo:fields.memo.value.trim(),location:chosen<0?null:locationSnapshot(choices[chosen])};if(!validScheduleItem(a,t)){alert('旅行期間内の日付・時刻・予定名を確認してください。');return;}const schedule=old?all.map(x=>x===old?a:x):[...all,a];commitSchedule(t,schedule,a.date);});
+        formArea.append(f);f.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+    if(!rows.length)panel.append(el('p','この日の予定はまだありません。','muted'));
+    for(const a of rows){const row=el('div',undefined,'schedule-entry');const body=el('div');body.append(el('strong',a.title),el('p',a.category,'muted'));if(a.memo)body.append(el('p',a.memo,'muted'));if(a.location){body.append(el('p','場所：'+a.location.name,'muted'),button('地図で見る',()=>showScheduleLocation(a.location)));}body.append(button('編集',()=>openEntry(a)),button('削除',()=>{if(confirm('この予定を削除しますか？'))commitSchedule(t,all.filter(x=>x!==a),selectedDay);},'action-button danger'));row.append(el('div',a.time,'schedule-time'),body);panel.append(row);}
+    panel.append(button('＋ スケジュールを追加',()=>openEntry(),'primary-button'),formArea);return panel;
+}
+function commitSchedule(t,schedule,day){const next={...t,schedule};if(!saveTrips(trips.map(x=>x===t?next:x)))return;if(editingTrip===t)editingTrip=next;openedTrip=next;selectedDay=day;renderTrips();}
+$('newTripButton').addEventListener('click',()=>openTripForm());$('cancelTripButton').addEventListener('click',closeTripForm);
+tripForm.addEventListener('submit',e=>{e.preventDefault();const f=tripForm.elements,t={...(editingTrip||{}),name:f.tripName.value.trim(),startDate:f.startDate.value,endDate:f.endDate.value,transport:f.transport.value,memo:f.tripMemo.value.trim()};if((t.schedule||[]).some(a=>a.date<t.startDate||a.date>t.endDate)){alert('変更後の旅行期間外に予定があります。先に該当する予定を移動または削除してください。');return;}if(!validTrip(t)){alert('旅行名と日程を確認してください。帰宅日は出発日以降にしてください。');return;}const next=editingTrip?trips.map(x=>x===editingTrip?t:x):[...trips,t];if(saveTrips(next)){if(openedTrip===editingTrip&&editingTrip){openedTrip=t;}closeTripForm();renderTrips();}});
+$('searchInput').addEventListener('input',()=>updateScreen());$('statusFilter').addEventListener('change',()=>updateScreen());
+$('backupButton').addEventListener('click',()=>{if(!spotReady||!tripReady){alert('保存データを読み込めていません。上書き防止のため保存を中止します。');return;}const data={version:4,spots,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),link=el('a');const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');link.href=url;link.download='TravelMap_backup_'+date+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('restoreButton').addEventListener('click',()=>$('restoreFile').click());
+$('restoreFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const legacy=Array.isArray(data),nextSpots=legacy?data:data?.spots,nextTrips=legacy?trips:data?.trips;if(!Array.isArray(nextSpots)||!nextSpots.every(validSpot)||(!legacy&&(!Array.isArray(nextTrips)||!nextTrips.every(validTrip)))){alert('正しいバックアップファイルではありません。');return;}if(!confirm('スポット '+nextSpots.length+'件'+(legacy?'（旅行計画は変更しません）':'、旅行計画 '+nextTrips.length+'件')+'で現在のデータを置き換えますか？'))return;const beforeSpots=localStorage.getItem(storageKey),beforeTrips=localStorage.getItem(tripStorageKey);try{localStorage.setItem(storageKey,JSON.stringify(nextSpots));if(!legacy)localStorage.setItem(tripStorageKey,JSON.stringify(nextTrips));}catch(error){try{if(beforeSpots===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,beforeSpots);if(!legacy){if(beforeTrips===null)localStorage.removeItem(tripStorageKey);else localStorage.setItem(tripStorageKey,beforeTrips);}}catch(rollback){notice('復元の取り消しに失敗しました。元のバックアップを保管してください。');}throw error;}spots=nextSpots;spotReady=true;if(!legacy){trips=nextTrips;tripReady=true;openedTrip=null;selectedDay=null;closeTripForm();}if(map)map.closePopup();$('searchInput').value='';$('statusFilter').value='all';updateScreen();renderTrips();alert('データの復元が完了しました。');}catch(error){alert('ファイルの読み込みまたは保存に失敗しました。');console.error(error);}finally{e.target.value='';}});
+// 旅行の追加機能。既存の保存形式を維持する。
+const costCategories=['交通費','ガソリン代','高速道路料金','宿泊費','食費','観光費','お土産','その他'];
+const yen=n=>Number(n||0).toLocaleString('ja-JP')+' 円';
+let extraTab='schedule';
+function validExtras(t){
+ const str=x=>typeof x==='string';const amount=x=>Number.isSafeInteger(x)&&x>=0;
+ const items=(key,check)=>t[key]===undefined||(Array.isArray(t[key])&&t[key].every(x=>x&&check(x)));
+ return (t.budget===undefined||amount(t.budget))&&items('costs',x=>str(x.name)&&str(x.category)&&amount(x.planned)&&amount(x.actual))&&items('hotels',x=>str(x.name)&&str(x.date)&&str(x.checkout)&&str(x.booking)&&str(x.address)&&str(x.memo))&&items('packing',x=>str(x.name)&&typeof x.done==='boolean')&&items('photos',x=>str(x.caption)&&str(x.date)&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.src)&&x.src.length<=220000);
+}
+function changeTrip(t,patch){const next={...t,...patch};if(!validTrip(next)||!saveTrips(trips.map(x=>x===t?next:x)))return false;if(editingTrip===t)editingTrip=next;openedTrip=next;renderTrips();return true;}
+function tripField(form,label,name,type='text',value='',required=false){const l=el('label',label),f=el(type==='textarea'?'textarea':'input');if(type!=='textarea')f.type=type;f.name=name;f.value=value??'';f.required=required;if(type==='number'){f.min='0';f.step='1';f.max='999999999';}l.append(f);form.append(l);return f;}
+function makeEditor(area,title,build,submit){area.replaceChildren();const f=el('form',undefined,'schedule-form');f.append(el('h4',title));build(f);const b=el('button','保存する','primary-button');b.type='submit';f.append(b,button('キャンセル',()=>area.replaceChildren()));f.addEventListener('submit',e=>{e.preventDefault();submit(f.elements);});area.append(f);return f;}
+function removeExtra(t,key,item){if(confirm('この項目を削除しますか？'))changeTrip(t,{[key]:t[key].filter(x=>x!==item)});}
+function saveExtra(t,key,old,item){const all=t[key]||[];return changeTrip(t,{[key]:old?all.map(x=>x===old?item:x):[...all,item]});}
+function costsPanel(t){const p=el('div');const costs=t.costs||[],planned=costs.reduce((a,c)=>a+c.planned,0),actual=costs.reduce((a,c)=>a+c.actual,0);const totals=el('div',undefined,'money-grid');for(const [label,value] of [['旅行予算',t.budget===undefined?'未設定':yen(t.budget)],['費用予定',yen(planned)],['実際の費用',yen(actual)],['予算残額',t.budget===undefined?'未設定':yen(t.budget-actual)]]){const c=el('div',undefined,'metric');c.append(el('small',label),el('strong',value));totals.append(c);}p.append(totals);const area=el('div');p.append(button('旅行予算を設定',()=>makeEditor(area,'旅行全体の予算',f=>tripField(f,'予算（円）','budget','number',t.budget??0,true),f=>changeTrip(t,{budget:Number(f.budget.value)}))));
+ function edit(old=null){makeEditor(area,old?'費用の編集':'費用を追加',f=>{tripField(f,'費用名','name','text',old?.name,true);const l=el('label','分類'),s=el('select');s.name='category';for(const c of costCategories){const o=el('option',c);o.value=c;s.append(o);}s.value=old?.category||'交通費';l.append(s);f.append(l);tripField(f,'予定金額（円）','planned','number',old?.planned??0,true);tripField(f,'実際の金額（円）','actual','number',old?.actual??0,true);},f=>{const name=f.name.value.trim();if(!name)return alert('費用名を入力してください。');saveExtra(t,'costs',old,{name,category:f.category.value,planned:Number(f.planned.value),actual:Number(f.actual.value)});});}
+ for(const c of costs){const r=el('div',undefined,'extra-row');r.append(el('strong',c.name),el('p',c.category+' ／ 予定 '+yen(c.planned)+' ／ 実績 '+yen(c.actual),'muted'),button('編集',()=>edit(c)),button('削除',()=>removeExtra(t,'costs',c),'action-button danger'));p.append(r);}p.append(button('＋ 費用を追加',()=>edit(),'primary-button'),area);return p;}
+function hotelsPanel(t){const p=el('div'),area=el('div');function edit(old=null){makeEditor(area,old?'宿泊先を編集':'宿泊先を追加',f=>{tripField(f,'ホテル・宿泊先','name','text',old?.name,true);tripField(f,'チェックイン日','date','date',old?.date||t.startDate);tripField(f,'チェックアウト日','checkout','date',old?.checkout||t.endDate);tripField(f,'予約番号','booking','text',old?.booking);tripField(f,'住所','address','text',old?.address);tripField(f,'メモ（時間・電話など）','memo','textarea',old?.memo);},f=>{const h={name:f.name.value.trim(),date:f.date.value,checkout:f.checkout.value,booking:f.booking.value.trim(),address:f.address.value.trim(),memo:f.memo.value.trim()};if(!h.name||h.date&&h.checkout&&h.checkout<h.date)return alert('宿泊先の名前・日付を確認してください。');saveExtra(t,'hotels',old,h);});}for(const h of t.hotels||[]){const r=el('div',undefined,'extra-row');r.append(el('strong',h.name),el('p',(h.date||'未定')+' ～ '+(h.checkout||'未定'),'muted'));for(const [k,v] of [['予約番号',h.booking],['住所',h.address],['メモ',h.memo]])if(v)r.append(el('p',k+'：'+v));r.append(button('地図で検索',()=>window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(h.name+' '+h.address),'_blank','noopener,noreferrer')),button('編集',()=>edit(h)),button('削除',()=>removeExtra(t,'hotels',h),'action-button danger'));p.append(r);}if(!(t.hotels||[]).length)p.append(el('p','宿泊先はまだありません。','muted'));p.append(button('＋ 宿泊先を追加',()=>edit(),'primary-button'),area);return p;}
+function packingPanel(t){const p=el('div'),all=t.packing||[],done=all.filter(x=>x.done).length;p.append(el('p',done+' / '+all.length+' 個 準備済み','muted'));for(const x of all){const r=el('div',undefined,'packing-row'),l=el('label'),c=el('input');c.type='checkbox';c.checked=x.done;c.addEventListener('change',()=>{if(!changeTrip(t,{packing:all.map(y=>y===x?{...y,done:c.checked}:y)}))c.checked=x.done;});l.append(c,document.createTextNode(' '+x.name));if(x.done)l.style.textDecoration='line-through';r.append(l,button('削除',()=>removeExtra(t,'packing',x),'action-button danger'));p.append(r);}const f=el('form');tripField(f,'持ち物を追加','name','text','',true);const b=el('button','追加する','primary-button');b.type='submit';f.append(b);f.addEventListener('submit',e=>{e.preventDefault();const name=f.elements.name.value.trim();if(name)saveExtra(t,'packing',null,{name,done:false});});p.append(f,button('基本の持ち物を追加',()=>{const defaults=['財布・現金','スマートフォン','充電器','身分証明書','着替え','洗面用品','常備薬','予約情報','雨具'];changeTrip(t,{packing:[...all,...defaults.filter(n=>!all.some(x=>x.name===n)).map(name=>({name,done:false}))]});}));return p;}
+async function compressPhoto(file){if(!file||file.size>25*1024*1024)throw Error('25MB以下の写真を選んでください。');const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('画像を読み込めません。');const canvas=document.createElement('canvas');for(const limit of [1000,800,600,400]){const ratio=Math.min(1,limit/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const src=canvas.toDataURL('image/jpeg',0.65);if(src.length<=180000)return src;}throw Error('画像を小さくできませんでした。');}finally{URL.revokeObjectURL(url);}}
+function photosPanel(t){const p=el('div'),grid=el('div',undefined,'photo-grid');p.append(el('p','写真は小さく圧縮して端末内に保存します（1旅行につき最大12枚）。元の写真は別途保管してください。','muted'));for(const x of t.photos||[]){const r=el('div',undefined,'photo-card'),img=el('img');img.src=x.src;img.alt=x.caption||'旅行写真';img.loading='lazy';r.append(img,el('strong',x.caption||'写真'),el('p',x.date||'','muted'),button('削除',()=>removeExtra(t,'photos',x),'action-button danger'));grid.append(r);}p.append(grid);const f=el('form',undefined,'schedule-form'),file=tripField(f,'写真を選ぶ','file','file','',true);file.accept='image/*';tripField(f,'撮影日','date','date',t.startDate);tripField(f,'思い出・説明','caption','textarea');const b=el('button','写真を保存','primary-button');b.type='submit';f.append(b);f.addEventListener('submit',async e=>{e.preventDefault();if((t.photos||[]).length>=12)return alert('1旅行につき12枚までです。');b.disabled=true;try{const src=await compressPhoto(file.files[0]);if(!trips.includes(t))throw Error('旅行情報が変更されました。もう一度登録してください。');saveExtra(t,'photos',null,{src,date:f.elements.date.value,caption:f.elements.caption.value.trim()});}catch(err){alert(err.message||'写真を読み込めません。');}finally{b.disabled=false;}});p.append(f);return p;}
+function printTrip(t){const area=$('printArea');area.replaceChildren();area.append(el('h1',t.name),el('p',t.startDate+' ～ '+t.endDate+' ／ '+getTripDuration(t)+' ／ '+t.transport),el('p',t.memo));area.append(el('h2','旅のスケジュール'));let last='';for(const a of [...(t.schedule||[])].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))){if(a.date!==last){last=a.date;area.append(el('h3',last));}area.append(el('p',a.time+'　'+a.title+' ['+a.category+']'+(a.location?' ／ '+a.location.name:'')+(a.memo?'\n'+a.memo:'')));}area.append(el('h2','宿泊先'));for(const h of t.hotels||[])area.append(el('p',h.name+'　'+h.date+' ～ '+h.checkout+'\n'+h.address+'\n'+h.memo));area.append(el('h2','予算・費用'),el('p','予算：'+(t.budget===undefined?'未設定':yen(t.budget))+' ／ 予定合計：'+yen((t.costs||[]).reduce((s,x)=>s+x.planned,0))+' ／ 実績合計：'+yen((t.costs||[]).reduce((s,x)=>s+x.actual,0))));for(const c of t.costs||[])area.append(el('p',c.name+'　予定 '+yen(c.planned)+' ／ 実績 '+yen(c.actual)));area.append(el('h2','持ち物'));for(const x of t.packing||[])area.append(el('p',(x.done?'☑ ':'□ ')+x.name));window.print();}
+function extrasPanel(t){const p=el('div',undefined,'extras-panel'),nav=el('div',undefined,'trip-tabs');for(const [key,label] of [['schedule','日程'],['costs','予算'],['hotels','宿泊'],['packing','持ち物'],['photos','写真']]){const b=button(label,()=>{extraTab=key;renderTrips();},'tab-button'+(extraTab===key?' active':''));nav.append(b);}p.append(nav);const factories={schedule:createSchedule,costs:costsPanel,hotels:hotelsPanel,packing:packingPanel,photos:photosPanel};p.append((factories[extraTab]||createSchedule)(t));p.append(button('旅のしおりを印刷・PDF保存',()=>printTrip(t)));return p;}
+
+// 各機能を分離して初期化し、地図の障害が旅行計画まで波及しないようにする。
+try{initMap();}catch(e){notice('地図の初期化に失敗しました。');console.error(e);}
+try{updateScreen();}catch(e){notice('スポット一覧の表示に失敗しました。');console.error(e);}
+try{renderTrips();}catch(e){notice('旅行計画の表示に失敗しました。');console.error(e);}
+</script>
+</body>
+</html>
